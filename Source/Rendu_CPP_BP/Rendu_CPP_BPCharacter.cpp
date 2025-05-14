@@ -8,6 +8,7 @@
 #include "GameFramework/SpringArmComponent.h"
 #include "GameFramework/Controller.h"
 #include "SprintComponent.h"
+#include "DashComponent.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "InputActionValue.h"
@@ -56,6 +57,7 @@ ARendu_CPP_BPCharacter::ARendu_CPP_BPCharacter()
 	// are set in the derived blueprint asset named ThirdPersonCharacter (to avoid direct content references in C++)
 
 	SprintComponent = CreateDefaultSubobject<USprintComponent>(TEXT("SprintComponent"));
+	DashComponent = CreateDefaultSubobject<UDashComponent>(TEXT("DashComponent"));
 }
 
 void ARendu_CPP_BPCharacter::BeginPlay()
@@ -97,6 +99,9 @@ void ARendu_CPP_BPCharacter::SetupPlayerInputComponent(UInputComponent* PlayerIn
 		                                   &ARendu_CPP_BPCharacter::StartSprinting);
 		EnhancedInputComponent->BindAction(SprintAction, ETriggerEvent::Completed, this,
 		                                   &ARendu_CPP_BPCharacter::StopSprinting);
+
+		// Dashing
+		EnhancedInputComponent->BindAction(DashAction, ETriggerEvent::Started, this, &ARendu_CPP_BPCharacter::Dash);
 	}
 	else
 	{
@@ -157,4 +162,14 @@ void ARendu_CPP_BPCharacter::StopSprinting()
 	{
 		SprintComponent->StopSprint();
 	}
+}
+
+void ARendu_CPP_BPCharacter::Dash()
+{
+	if (!DashComponent || !Controller) return;
+
+	const FRotator YawRotation(0, Controller->GetControlRotation().Yaw, 0);
+	const FVector Forward = FRotationMatrix(YawRotation).GetUnitAxis(EAxis::X);
+
+	DashComponent->TryDash(Forward);
 }

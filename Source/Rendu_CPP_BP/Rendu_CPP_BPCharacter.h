@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "DashComponent.h"
 #include "GameFramework/Character.h"
 #include "SprintComponent.h"
 #include "Logging/LogMacros.h"
@@ -49,6 +50,10 @@ class ARendu_CPP_BPCharacter : public ACharacter
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = Input, meta = (AllowPrivateAccess = "true"))
 	UInputAction* SprintAction;
 
+	/** Dash Input Action */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = Input, meta = (AllowPrivateAccess = "true"))
+	UInputAction* DashAction;
+
 public:
 	ARendu_CPP_BPCharacter();
 
@@ -66,6 +71,9 @@ protected:
 	UFUNCTION()
 	void StopSprinting();
 
+	UFUNCTION()
+	void Dash();
+
 protected:
 	// APawn interface
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
@@ -75,6 +83,9 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	USprintComponent* SprintComponent;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	UDashComponent* DashComponent;
 
 public:
 	/** Returns CameraBoom subobject **/
