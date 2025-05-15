@@ -115,7 +115,7 @@ void ARendu_CPP_BPCharacter::SetupPlayerInputComponent(UInputComponent* PlayerIn
 void ARendu_CPP_BPCharacter::Move(const FInputActionValue& Value)
 {
 	// input is a Vector2D
-	FVector2D MovementVector = Value.Get<FVector2D>();
+	MovementInputVector = Value.Get<FVector2D>();
 
 	if (Controller != nullptr)
 	{
@@ -130,8 +130,8 @@ void ARendu_CPP_BPCharacter::Move(const FInputActionValue& Value)
 		const FVector RightDirection = FRotationMatrix(YawRotation).GetUnitAxis(EAxis::Y);
 
 		// add movement 
-		AddMovementInput(ForwardDirection, MovementVector.Y);
-		AddMovementInput(RightDirection, MovementVector.X);
+		AddMovementInput(ForwardDirection, MovementInputVector.Y);
+		AddMovementInput(RightDirection, MovementInputVector.X);
 	}
 }
 
@@ -168,8 +168,17 @@ void ARendu_CPP_BPCharacter::Dash()
 {
 	if (!DashComponent || !Controller) return;
 
-	const FRotator YawRotation(0, Controller->GetControlRotation().Yaw, 0);
-	const FVector Forward = FRotationMatrix(YawRotation).GetUnitAxis(EAxis::X);
+	const FVector2D Input = MovementInputVector;
+	if (Input.IsNearlyZero()) return;
 
-	DashComponent->TryDash(Forward);
+	const FRotator ControlRot(0.f, Controller->GetControlRotation().Yaw, 0.f);
+	const FVector Forward = FRotationMatrix(ControlRot).GetUnitAxis(EAxis::X);
+	const FVector Right = FRotationMatrix(ControlRot).GetUnitAxis(EAxis::Y);
+
+	FVector DashDirection = Forward * Input.Y + Right * Input.X;
+
+	if (FVector::DotProduct(DashDirection, Forward) < -0.1f)
+		return;
+
+	DashComponent->TryDash(DashDirection);
 }

@@ -71,7 +71,7 @@ protected:
 	UFUNCTION()
 	void StopSprinting();
 
-	UFUNCTION()
+	UFUNCTION(BlueprintCallable, Category="Dash")
 	void Dash();
 
 protected:
@@ -86,6 +86,8 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	UDashComponent* DashComponent;
+
+	FVector2D MovementInputVector;
 
 public:
 	/** Returns CameraBoom subobject **/
