@@ -20,6 +20,14 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Interactable")
 	float CooldownDuration;
 
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Interactable", meta = (AllowPrivateAccess = "true"))
+	class UBoxComponent* CollisionBox;
+
+	UFUNCTION()
+	void OnOverlapBegin(UPrimitiveComponent* OverlappedComp, AActor* OtherActor,
+	                    UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep,
+	                    const FHitResult& SweepResult);
+
 	FTimerHandle CooldownTimerHandle;
 
 	void EndCooldown();
