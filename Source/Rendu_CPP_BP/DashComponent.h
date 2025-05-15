@@ -1,18 +1,24 @@
-// Fill out your copyright notice in the Description page of Project Settings.
-
 #pragma once
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
 #include "DashComponent.generated.h"
 
+USTRUCT()
+struct FDashCharge
+{
+	GENERATED_BODY()
 
-UCLASS( ClassGroup=(Custom), meta=(BlueprintSpawnableComponent) )
+	bool bUsed = false;
+	FTimerHandle CooldownTimer;
+};
+
+UCLASS(ClassGroup=(Custom), meta=(BlueprintSpawnableComponent))
 class RENDU_CPP_BP_API UDashComponent : public UActorComponent
 {
 	GENERATED_BODY()
 
-public:	
+public:
 	UDashComponent();
 
 	UFUNCTION(BlueprintCallable, Category="Dash")
@@ -24,14 +30,12 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Dash")
 	int32 GetCurrentCharges() const;
 
-	
-	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
-	
 protected:
 	virtual void BeginPlay() override;
 
+	void RechargeCharge(int32 Index);
+
 	void PerformDash(const FVector& Direction);
-	void RechargeDash();
 
 	UPROPERTY(EditAnywhere, Category="Dash")
 	float DashStrength = 1200.f;
@@ -40,15 +44,17 @@ protected:
 	float DashDuration = 0.2f;
 
 	UPROPERTY(EditAnywhere, Category="Dash")
-	float DashCooldown = 2.0f;
-
-	UPROPERTY(EditAnywhere, Category="Dash")
 	int32 MaxCharges = 2;
 
-	int32 CurrentCharges = 2;
+	UPROPERTY(EditAnywhere, Category="Dash")
+	float DashCooldown = 4.f;
 
-	FTimerHandle DashCooldownHandle;
+	UPROPERTY(EditAnywhere, Category="Dash")
+	float MinTimeBetweenDashes = 1.f;
+
+	UPROPERTY()
 	ACharacter* OwnerCharacter;
 
-	bool bIsDashing = false;
+	TArray<FDashCharge> Charges;
+	float LastDashTime = -999.f;
 };

@@ -1,74 +1,92 @@
-// Fill out your copyright notice in the Description page of Project Settings.
-
-
 #include "DashComponent.h"
 #include "GameFramework/Character.h"
-#include "GameFramework/CharacterMovementComponent.h"
 #include "TimerManager.h"
 
 UDashComponent::UDashComponent()
 {
-	PrimaryComponentTick.bCanEverTick = true;
+	PrimaryComponentTick.bCanEverTick = false; 
 }
-
 
 void UDashComponent::BeginPlay()
 {
 	Super::BeginPlay();
 
 	OwnerCharacter = Cast<ACharacter>(GetOwner());
+
+	for (int32 i = 0; i < MaxCharges; ++i)
+	{
+		Charges.Add(FDashCharge());
+	}
 }
 
 bool UDashComponent::CanDash() const
 {
-	return CurrentCharges > 0 && !bIsDashing;
+	if (!OwnerCharacter) return false;
+
+	const float TimeSinceLastDash = GetWorld()->TimeSeconds - LastDashTime;
+
+	bool HasAvailableCharge = false;
+	for (const FDashCharge& Charge : Charges)
+	{
+		if (!Charge.bUsed)
+		{
+			HasAvailableCharge = true;
+			break;
+		}
+	}
+
+	return HasAvailableCharge && TimeSinceLastDash >= MinTimeBetweenDashes;
 }
 
 int32 UDashComponent::GetCurrentCharges() const
 {
-	return CurrentCharges;
+	int32 Count = 0;
+	for (const FDashCharge& Charge : Charges)
+	{
+		if (!Charge.bUsed)
+		{
+			++Count;
+		}
+	}
+	return Count;
 }
 
 void UDashComponent::TryDash(const FVector& Direction)
 {
-	if (!CanDash() || Direction.IsNearlyZero() || Direction.Y < 0) return;
+	if (!CanDash() || !OwnerCharacter) return;
 
-	PerformDash(Direction);
-}
-
-void UDashComponent::PerformDash(const FVector& Direction)
-{
-	if (!OwnerCharacter) return;
-
-	bIsDashing = true;
-	CurrentCharges--;
-
-	FVector DashVector = Direction.GetSafeNormal() * DashStrength;
-	OwnerCharacter->LaunchCharacter(DashVector, true, true);
-
-	GetWorld()->GetTimerManager().SetTimer(DashCooldownHandle, this, &UDashComponent::RechargeDash, DashCooldown, false);
-
-	FTimerHandle EndDashHandle;
-	GetWorld()->GetTimerManager().SetTimer(EndDashHandle, [this]()
+	for (int32 i = 0; i < Charges.Num(); ++i)
 	{
-		bIsDashing = false;
-	}, DashDuration, false);
-}
-
-void UDashComponent::RechargeDash()
-{
-	if (CurrentCharges < MaxCharges)
-	{
-		CurrentCharges++;
-		if (CurrentCharges < MaxCharges)
+		if (!Charges[i].bUsed)
 		{
-			GetWorld()->GetTimerManager().SetTimer(DashCooldownHandle, this, &UDashComponent::RechargeDash, DashCooldown, false);
+			PerformDash(Direction);
+			Charges[i].bUsed = true;
+			LastDashTime = GetWorld()->TimeSeconds;
+
+			GetWorld()->GetTimerManager().SetTimer(
+				Charges[i].CooldownTimer,
+				FTimerDelegate::CreateUObject(this, &UDashComponent::RechargeCharge, i),
+				DashCooldown,
+				false
+			);
+
+			break;
 		}
 	}
 }
 
-void UDashComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+void UDashComponent::PerformDash(const FVector& Direction)
 {
-	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+	FVector DashVector = Direction.GetSafeNormal() * DashStrength;
+
+	OwnerCharacter->LaunchCharacter(DashVector, true, true);
 }
 
+void UDashComponent::RechargeCharge(int32 Index)
+{
+	if (Charges.IsValidIndex(Index))
+	{
+		Charges[Index].bUsed = false;
+		UE_LOG(LogTemp, Log, TEXT("Dash %d recharged."), Index + 1);
+	}
+}
