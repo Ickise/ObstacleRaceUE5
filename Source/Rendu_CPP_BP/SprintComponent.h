@@ -5,9 +5,9 @@
 #include "SprintComponent.generated.h"
 
 /**
- * Structure représentant un boost de sprint temporaire.
- * - Amount : montant du bonus ajouté à la vitesse max.
- * - TimerHandle : gestion du timer pour la durée du boost.
+ * Structure représentant un boost temporaire de sprint.
+ * - Amount : valeur ajoutée à la vitesse max de sprint.
+ * - TimerHandle : gère la durée du boost.
  */
 struct FSprintBoost
 {
@@ -16,9 +16,9 @@ struct FSprintBoost
 };
 
 /**
- * Composant gérant la mécanique de sprint du personnage.
- * Permet d'appliquer plusieurs boosts de vitesse cumulables pendant une durée limitée.
- * Gère également l'accélération progressive vers la vitesse max.
+ * Composant gérant la mécanique de sprint :
+ * - Accélération progressive vers la vitesse max.
+ * - Possibilité d’ajouter plusieurs boosts cumulables et temporaires.
  */
 UCLASS(ClassGroup=(Custom), meta=(BlueprintSpawnableComponent))
 class RENDU_CPP_BP_API USprintComponent : public UActorComponent
@@ -26,58 +26,58 @@ class RENDU_CPP_BP_API USprintComponent : public UActorComponent
 	GENERATED_BODY()
 
 public:
-	// Constructeur : initialise les valeurs par défaut
+	// Constructeur par défaut
 	USprintComponent();
 
-	// Appelé au début du jeu, pour initialisations supplémentaires
+	// Initialisation au début du jeu
 	virtual void BeginPlay() override;
 
-	// Tick appelé chaque frame pour mettre à jour la vitesse si le sprint est actif
+	// Tick appelé à chaque frame pour gérer la vitesse durant le sprint
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType,
 	                           FActorComponentTickFunction* ThisTickFunction) override;
 
-	// Commence le sprint (déclenche l’accélération)
-	UFUNCTION(BlueprintCallable, Category="Sprint")
+	// Lance le sprint (démarre l’accélération)
+	UFUNCTION(BlueprintCallable, Category = "Sprint")
 	void StartSprint();
 
-	// Arrête le sprint (remet la vitesse à la normale)
-	UFUNCTION(BlueprintCallable, Category="Sprint")
+	// Stoppe le sprint (remet à la vitesse initiale)
+	UFUNCTION(BlueprintCallable, Category = "Sprint")
 	void StopSprint();
 
 	/**
-	 * Ajoute un boost temporaire de vitesse max de sprint.
-	 * Le boost est cumulatif avec les autres boosts actifs.
-	 * @param BoostAmount Montant du boost ajouté à la vitesse max.
+	 * Ajoute un boost temporaire à la vitesse max de sprint.
+	 * Les boosts sont cumulables.
+	 * @param BoostAmount Montant du boost.
 	 * @param Duration Durée du boost en secondes.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Sprint")
 	void AddSprintBoost(float BoostAmount, float Duration);
 
 protected:
-	/** Vitesse max de sprint de base sans boost */
+	/** Vitesse max de sprint sans boost */
 	UPROPERTY(EditAnywhere, Category = "Sprint")
 	float MaxSprintSpeed = 1200.f;
 
-	/** Durée en secondes pour atteindre la vitesse max (accélération progressive) */
+	/** Durée pour atteindre la vitesse max (accélération) */
 	UPROPERTY(EditAnywhere, Category = "Sprint")
 	float AccelerationDuration = 2.0f;
 
-	/** Liste des boosts actifs cumulés sur la vitesse max */
+	/** Liste des boosts actifs qui s’additionnent à la vitesse max */
 	TArray<FSprintBoost> ActiveBoosts;
 
 public:
-	/** Temps écoulé depuis le début du sprint (utilisé pour l'accélération) */
+	/** Temps écoulé depuis début du sprint, pour calcul d’accélération */
 	float CurrentSprintTime = 0.0f;
 
-	/** Indique si le personnage est actuellement en sprint */
+	/** Indique si le sprint est actif */
 	bool bIsSprinting = false;
 
-	/** Vitesse initiale avant sprint (vitesse de marche) */
+	/** Vitesse initiale avant sprint (vitesse de marche normale) */
 	float InitialSpeed = 600.f;
 
 	/**
-	 * Met à jour la vitesse de sprint en fonction du temps écoulé et des boosts actifs.
-	 * @param DeltaTime Temps écoulé depuis le dernier tick (frame)
+	 * Met à jour la vitesse max de sprint selon l’accélération et boosts.
+	 * @param DeltaTime Temps écoulé depuis le dernier tick
 	 */
 	void UpdateSprint(float DeltaTime);
 };

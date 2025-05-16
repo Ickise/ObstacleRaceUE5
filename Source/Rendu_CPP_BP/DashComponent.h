@@ -17,11 +17,10 @@ struct FDashCharge
 	FTimerHandle CooldownTimer;
 };
 
- /*
- * Composant attachable à un personnage qui gère la mécanique de dash.
- * - Peut avoir 2 charges par défaut (ou 3 temporairement via un bonus).
- * - Chaque charge possède son propre cooldown.
- * - Gère aussi un système de "surcharge" de dash.
+/**
+ * Composant gérant la mécanique de dash pour un personnage.
+ * Supporte 2 charges par défaut, avec possibilité d’une 3e charge temporaire (surcharge).
+ * Chaque charge dispose de son propre timer de recharge.
  */
 UCLASS(ClassGroup=(Custom), meta=(BlueprintSpawnableComponent))
 class RENDU_CPP_BP_API UDashComponent : public UActorComponent
@@ -43,7 +42,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Dash")
 	int32 GetCurrentCharges() const;
 
-	/* Recharge manuellement une charge de dash (utilisé par les pickups) */
+	/* Recharge manuellement une charge de dash, appelé par exemple lors de la collecte d'un pickup */
 	UFUNCTION(BlueprintCallable, Category = "Dash")
 	void AddDashCharge();
 
@@ -55,7 +54,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Dash")
 	void ActivateDashOvercharge();
 
-	/* Supprime la surcharge et revient à 2 charges */
+	/* Supprime la surcharge et revient à 2 charges. Peut être appelé automatiquement après usage de la surcharge. */
 	void DeactivateDashOvercharge();
 
 protected:

@@ -148,7 +148,7 @@ void ARendu_CPP_BPCharacter::Look(const FInputActionValue& Value)
 		AddControllerPitchInput(LookAxisVector.Y);
 	}
 }
-
+// Déclenche le début du sprint en appelant la fonction correspondante du SprintComponent
 void ARendu_CPP_BPCharacter::StartSprinting()
 {
 	if (SprintComponent)
@@ -157,6 +157,7 @@ void ARendu_CPP_BPCharacter::StartSprinting()
 	}
 }
 
+// Arrête le sprint en appelant la fonction correspondante du SprintComponent
 void ARendu_CPP_BPCharacter::StopSprinting()
 {
 	if (SprintComponent)
@@ -165,21 +166,32 @@ void ARendu_CPP_BPCharacter::StopSprinting()
 	}
 }
 
+// Exécute le dash dans la direction calculée selon l’input du joueur
 void ARendu_CPP_BPCharacter::Dash()
 {
+	// Vérifie que le DashComponent est valide et que le Controller est présent
 	if (!DashComponent || !Controller) return;
 
+	// Récupère le vecteur 2D du mouvement actuel (input du joueur)
 	const FVector2D Input = MovementInputVector;
+	// Ignore si aucun input de déplacement (pas de direction)
 	if (Input.IsNearlyZero()) return;
 
+	// Calcule la rotation Yaw du Controller (ignore pitch et roll)
 	const FRotator ControlRot(0.f, Controller->GetControlRotation().Yaw, 0.f);
+
+	// Obtient les vecteurs forward et right selon la rotation du controller
 	const FVector Forward = FRotationMatrix(ControlRot).GetUnitAxis(EAxis::X);
 	const FVector Right = FRotationMatrix(ControlRot).GetUnitAxis(EAxis::Y);
 
+	// Calcule la direction finale du dash selon l’input du joueur (forward * input Y + right * input X)
 	FVector DashDirection = Forward * Input.Y + Right * Input.X;
 
+	// Empêche le dash vers l’arrière en vérifiant le produit scalaire (dot product)
 	if (FVector::DotProduct(DashDirection, Forward) < -0.1f)
 		return;
 
+	// Tente d’exécuter le dash via le DashComponent dans la direction calculée
 	DashComponent->TryDash(DashDirection);
 }
+
