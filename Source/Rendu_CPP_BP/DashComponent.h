@@ -4,6 +4,10 @@
 #include "Components/ActorComponent.h"
 #include "DashComponent.generated.h"
 
+/**
+ * Structure représentant une charge de dash.
+ * Contient un état (utilisée ou non) et un timer pour gérer le cooldown de recharge.
+ */
 USTRUCT()
 struct FDashCharge
 {
@@ -13,6 +17,12 @@ struct FDashCharge
 	FTimerHandle CooldownTimer;
 };
 
+ /*
+ * Composant attachable à un personnage qui gère la mécanique de dash.
+ * - Peut avoir 2 charges par défaut (ou 3 temporairement via un bonus).
+ * - Chaque charge possède son propre cooldown.
+ * - Gère aussi un système de "surcharge" de dash.
+ */
 UCLASS(ClassGroup=(Custom), meta=(BlueprintSpawnableComponent))
 class RENDU_CPP_BP_API UDashComponent : public UActorComponent
 {
@@ -21,31 +31,40 @@ class RENDU_CPP_BP_API UDashComponent : public UActorComponent
 public:
 	UDashComponent();
 
+	/* Tente d'exécuter un dash si une charge est disponible */
 	UFUNCTION(BlueprintCallable, Category="Dash")
 	void TryDash(const FVector& Direction);
 
+	/* Vérifie si un dash est possible (charge dispo + délai respecté) */
 	UFUNCTION(BlueprintCallable, Category="Dash")
 	bool CanDash() const;
 
+	/* Retourne le nombre de charges de dash disponibles */
 	UFUNCTION(BlueprintCallable, Category="Dash")
 	int32 GetCurrentCharges() const;
 
+	/* Recharge manuellement une charge de dash (utilisé par les pickups) */
 	UFUNCTION(BlueprintCallable, Category = "Dash")
 	void AddDashCharge();
 
+	/* Durée optionnelle pour la surcharge (non utilisée dans cette version, mais paramétrable) */
 	UPROPERTY(EditAnywhere, Category = "Dash")
 	float DashOverchargeDuration = 10.f;
 
+	/* Active une 3e charge temporaire (bonus) */
 	UFUNCTION(BlueprintCallable, Category = "Dash")
 	void ActivateDashOvercharge();
 
+	/* Supprime la surcharge et revient à 2 charges */
 	void DeactivateDashOvercharge();
 
 protected:
 	virtual void BeginPlay() override;
 
+	/* Recharge automatique une charge au bout du cooldown */
 	void RechargeCharge(int32 Index);
 
+	/* Applique physiquement la vélocité du dash au joueur */
 	void PerformDash(const FVector& Direction);
 
 	UPROPERTY(EditAnywhere, Category="Dash")
@@ -70,6 +89,5 @@ protected:
 	float LastDashTime = -999.f;
 
 	bool bDashOverchargeActive = false;
-
 	FTimerHandle OverchargeTimerHandle;
 };
