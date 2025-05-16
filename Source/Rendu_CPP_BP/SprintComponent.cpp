@@ -67,3 +67,36 @@ void USprintComponent::UpdateSprint(float DeltaTime)
 		}
 	}
 }
+
+void USprintComponent::AddSprintBoost(float BoostAmount, float Duration)
+{
+	if (!GetOwner()) return;
+
+	MaxSprintSpeed += BoostAmount;
+
+	FSprintBoost NewBoost;
+	NewBoost.Amount = BoostAmount;
+
+	FTimerHandle TimerHandle;
+	NewBoost.TimerHandle = TimerHandle;
+
+	ActiveBoosts.Add(NewBoost);
+
+	GetWorld()->GetTimerManager().SetTimer(
+		TimerHandle,
+		FTimerDelegate::CreateLambda([this, TimerHandle]()
+		{
+			for (int32 i = 0; i < ActiveBoosts.Num(); ++i)
+			{
+				if (ActiveBoosts[i].TimerHandle == TimerHandle)
+				{
+					MaxSprintSpeed -= ActiveBoosts[i].Amount;
+					ActiveBoosts.RemoveAt(i);
+					break;
+				}
+			}
+		}),
+		Duration,
+		false
+	);
+}
