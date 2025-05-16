@@ -33,6 +33,14 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Dash")
 	void AddDashCharge();
 
+	UPROPERTY(EditAnywhere, Category = "Dash")
+	float DashOverchargeDuration = 10.f;
+
+	UFUNCTION(BlueprintCallable, Category = "Dash")
+	void ActivateDashOvercharge();
+
+	void DeactivateDashOvercharge();
+
 protected:
 	virtual void BeginPlay() override;
 
@@ -60,4 +68,8 @@ protected:
 
 	TArray<FDashCharge> Charges;
 	float LastDashTime = -999.f;
+
+	bool bDashOverchargeActive = false;
+
+	FTimerHandle OverchargeTimerHandle;
 };

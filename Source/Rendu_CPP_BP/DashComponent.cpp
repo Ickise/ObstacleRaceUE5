@@ -4,7 +4,7 @@
 
 UDashComponent::UDashComponent()
 {
-	PrimaryComponentTick.bCanEverTick = false; 
+	PrimaryComponentTick.bCanEverTick = false;
 }
 
 void UDashComponent::BeginPlay()
@@ -55,6 +55,7 @@ void UDashComponent::TryDash(const FVector& Direction)
 {
 	if (!CanDash() || !OwnerCharacter) return;
 
+	int32 ChargeToRemoveIndex = -1;
 	for (int32 i = 0; i < Charges.Num(); ++i)
 	{
 		if (!Charges[i].bUsed)
@@ -62,6 +63,15 @@ void UDashComponent::TryDash(const FVector& Direction)
 			PerformDash(Direction);
 			Charges[i].bUsed = true;
 			LastDashTime = GetWorld()->TimeSeconds;
+
+			if (bDashOverchargeActive && Charges.Num() == 3 && i == 2)
+			{
+				bDashOverchargeActive = false;
+				MaxCharges = 2;
+				ChargeToRemoveIndex = 2;
+
+				UE_LOG(LogTemp, Log, TEXT("Back to 2 charges"));
+			}
 
 			GetWorld()->GetTimerManager().SetTimer(
 				Charges[i].CooldownTimer,
@@ -73,6 +83,13 @@ void UDashComponent::TryDash(const FVector& Direction)
 			break;
 		}
 	}
+
+	if (ChargeToRemoveIndex != -1)
+	{
+		GetWorld()->GetTimerManager().ClearTimer(Charges[ChargeToRemoveIndex].CooldownTimer);
+		Charges.RemoveAt(ChargeToRemoveIndex);
+	}
+
 }
 
 void UDashComponent::PerformDash(const FVector& Direction)
@@ -118,4 +135,33 @@ void UDashComponent::AddDashCharge()
 			break;
 		}
 	}
+}
+
+void UDashComponent::ActivateDashOvercharge()
+{
+	if (bDashOverchargeActive)
+	{
+		return;
+	}
+
+	bDashOverchargeActive = true;
+	MaxCharges = 3;
+
+	Charges.Add(FDashCharge());
+
+	UE_LOG(LogTemp, Log, TEXT("Dash overcharge activated"));
+}
+
+void UDashComponent::DeactivateDashOvercharge()
+{
+	bDashOverchargeActive = false;
+
+	if (Charges.Num() > 2)
+	{
+		GetWorld()->GetTimerManager().ClearTimer(Charges[2].CooldownTimer);
+		Charges.RemoveAt(2);
+	}
+	MaxCharges = 2;
+
+	UE_LOG(LogTemp, Log, TEXT("Back to 2 dash charges"));
 }
