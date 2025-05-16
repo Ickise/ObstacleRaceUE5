@@ -18,13 +18,13 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Race")
 	bool bIsRunning = false;
 
-	UPROPERTY(EditAnywhere, Category = "Race")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Race")
 	float GoldTime = 60.f;
 
-	UPROPERTY(EditAnywhere, Category = "Race")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Race")
 	float SilverTime = 90.f;
 
-	UPROPERTY(EditAnywhere, Category = "Race")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Race")
 	float BronzeTime = 120.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "UI")
@@ -34,7 +34,8 @@ public:
 	URaceHUDWidget* RaceHUD;
 
 	virtual void BeginPlay() override;
-	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+	virtual void TickComponent(float DeltaTime, ELevelTick TickType,
+	                           FActorComponentTickFunction* ThisTickFunction) override;
 
 	UFUNCTION(BlueprintCallable, Category = "Race")
 	void StartTimer();
