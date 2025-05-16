@@ -33,11 +33,12 @@ protected:
 	void EndCooldown();
 
 public:
-	virtual void Interact() override;
+	virtual void Interact_Implementation(AActor* InteractingActor) override;
+	virtual bool IsOnCooldown_Implementation() const override;
+	virtual void StartCooldown_Implementation() override;
 
-	virtual bool IsOnCooldown() const override { return bIsOnCooldown; }
+	UFUNCTION(BlueprintNativeEvent, Category = "Interactable")
+	void OnInteract(AActor* InteractingActor);
 
-	virtual void StartCooldown() override;
-
-	virtual void OnInteract();
+	virtual void OnInteract_Implementation(AActor* InteractingActor);
 };

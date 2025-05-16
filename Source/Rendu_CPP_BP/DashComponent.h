@@ -30,6 +30,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Dash")
 	int32 GetCurrentCharges() const;
 
+	UFUNCTION(BlueprintCallable, Category = "Dash")
+	void AddDashCharge();
+
 protected:
 	virtual void BeginPlay() override;
 

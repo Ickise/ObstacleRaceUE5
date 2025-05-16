@@ -16,20 +16,20 @@ AInteractableBase::AInteractableBase()
 	CooldownDuration = 5.f;
 }
 
-void AInteractableBase::Interact()
+void AInteractableBase::Interact_Implementation(AActor* InteractingActor)
 {
 	if (!bIsOnCooldown)
 	{
-		OnInteract();
-		StartCooldown();
+		OnInteract(InteractingActor);
+		StartCooldown_Implementation();
 	}
 }
 
-void AInteractableBase::OnInteract()
+void AInteractableBase::OnInteract_Implementation(AActor* InteractingActor)
 {
 }
 
-void AInteractableBase::StartCooldown()
+void AInteractableBase::StartCooldown_Implementation()
 {
 	bIsOnCooldown = true;
 	GetWorldTimerManager().SetTimer(CooldownTimerHandle, this, &AInteractableBase::EndCooldown, CooldownDuration,
@@ -47,6 +47,11 @@ void AInteractableBase::OnOverlapBegin(UPrimitiveComponent* OverlappedComp, AAct
 {
 	if (OtherActor && OtherActor != this)
 	{
-		Interact();
+		Execute_Interact(this, OtherActor);
 	}
+}
+
+bool AInteractableBase::IsOnCooldown_Implementation() const
+{
+	return bIsOnCooldown;
 }

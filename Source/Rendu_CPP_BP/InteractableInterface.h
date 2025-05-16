@@ -4,20 +4,24 @@
 #include "UObject/Interface.h"
 #include "InteractableInterface.generated.h"
 
-UINTERFACE(MinimalAPI)
-class UInteractableInterface : public UInterface
+UINTERFACE(Blueprintable)
+class RENDU_CPP_BP_API UInteractableInterface : public UInterface
 {
 	GENERATED_BODY()
 };
 
-class IInteractableInterface
+class RENDU_CPP_BP_API IInteractableInterface
 {
 	GENERATED_BODY()
 
 public:
-	virtual void Interact() = 0;
 
-	virtual bool IsOnCooldown() const = 0;
-	
-	virtual void StartCooldown() = 0;
+	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category = "Interactable")
+	void Interact(AActor* InteractingActor);
+
+	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category = "Interactable")
+	bool IsOnCooldown() const;
+
+	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category = "Interactable")
+	void StartCooldown();
 };

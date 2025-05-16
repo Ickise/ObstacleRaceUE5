@@ -90,3 +90,32 @@ void UDashComponent::RechargeCharge(int32 Index)
 		UE_LOG(LogTemp, Log, TEXT("Dash %d recharged."), Index + 1);
 	}
 }
+
+void UDashComponent::AddDashCharge()
+{
+	int32 ActiveCharges = 0;
+
+	for (const FDashCharge& Charge : Charges)
+	{
+		if (!Charge.bUsed)
+		{
+			ActiveCharges++;
+		}
+	}
+
+	if (ActiveCharges >= MaxCharges)
+	{
+		UE_LOG(LogTemp, Log, TEXT("Dash is already full"));
+		return;
+	}
+
+	for (FDashCharge& Charge : Charges)
+	{
+		if (Charge.bUsed)
+		{
+			Charge.bUsed = false;
+			UE_LOG(LogTemp, Log, TEXT("Dash charge restored"));
+			break;
+		}
+	}
+}
