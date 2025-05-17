@@ -5,22 +5,21 @@
 #include "DashComponent.generated.h"
 
 /**
- * Structure représentant une charge de dash.
- * Contient un état (utilisée ou non) et un timer pour gérer le cooldown de recharge.
+ * Je définis une struct qui représente une charge de dash.
+ * Chaque charge sait si elle est utilisée ou pas, et a un timer pour gérer son cooldown.
  */
 USTRUCT()
 struct FDashCharge
 {
 	GENERATED_BODY()
 
-	bool bUsed = false;
-	FTimerHandle CooldownTimer;
+	bool bUsed = false; // Je la mets à false directement puisque la charge est disponible dès le début du jeu
+	FTimerHandle CooldownTimer; // C’est ce timer qui permet de relancer la charge après un certain temps
 };
 
 /**
- * Composant gérant la mécanique de dash pour un personnage.
- * Supporte 2 charges par défaut, avec possibilité d’une 3e charge temporaire (surcharge).
- * Chaque charge dispose de son propre timer de recharge.
+ * Component que j’utilise pour gérer le système de dash.
+ * J’ai 2 charges de base et je peux activer une 3e charge temporairement (une sorte de bonus).
  */
 UCLASS(ClassGroup=(Custom), meta=(BlueprintSpawnableComponent))
 class RENDU_CPP_BP_API UDashComponent : public UActorComponent
@@ -30,63 +29,52 @@ class RENDU_CPP_BP_API UDashComponent : public UActorComponent
 public:
 	UDashComponent();
 
-	/* Tente d'exécuter un dash si une charge est disponible */
+	// Fonction que j’appelle pour tenter un dash. Si une charge est disponible, alors le joueur dash.
 	UFUNCTION(BlueprintCallable, Category="Dash")
 	void TryDash(const FVector& Direction);
 
-	/* Vérifie si un dash est possible (charge dispo + délai respecté) */
+	// Vérifie si on a le droit de dasher : il faut une charge et respecter le délai entre deux dashs
 	UFUNCTION(BlueprintCallable, Category="Dash")
 	bool CanDash() const;
 
-	/* Retourne le nombre de charges de dash disponibles */
-	UFUNCTION(BlueprintCallable, Category="Dash")
-	int32 GetCurrentCharges() const;
-
-	/* Recharge manuellement une charge de dash, appelé par exemple lors de la collecte d'un pickup */
+	// Permet de rendre une charge disponible manuellement, par exemple via un pickup
 	UFUNCTION(BlueprintCallable, Category = "Dash")
 	void AddDashCharge();
 
-	/* Durée optionnelle pour la surcharge (non utilisée dans cette version, mais paramétrable) */
-	UPROPERTY(EditAnywhere, Category = "Dash")
-	float DashOverchargeDuration = 10.f;
-
-	/* Active une 3e charge temporaire (bonus) */
+	// Ajoute une 3e charge de manière temporaire
 	UFUNCTION(BlueprintCallable, Category = "Dash")
 	void ActivateDashOvercharge();
 
-	/* Supprime la surcharge et revient à 2 charges. Peut être appelé automatiquement après usage de la surcharge. */
+	// Supprime la surcharge et revient aux 2 charges de base
 	void DeactivateDashOvercharge();
 
 protected:
 	virtual void BeginPlay() override;
 
-	/* Recharge automatique une charge au bout du cooldown */
+	// Recharge une charge spécifique après son cooldown
 	void RechargeCharge(int32 Index);
 
-	/* Applique physiquement la vélocité du dash au joueur */
+	// C’est là que je lance le dash et que j'applique la physique (la vélocité)
 	void PerformDash(const FVector& Direction);
 
 	UPROPERTY(EditAnywhere, Category="Dash")
-	float DashStrength = 1200.f;
+	float DashStrength = 1200.f; // Force appliquée au moment du dash
 
 	UPROPERTY(EditAnywhere, Category="Dash")
-	float DashDuration = 0.2f;
+	int32 MaxCharges = 2; // De base je veux 2 charges
 
 	UPROPERTY(EditAnywhere, Category="Dash")
-	int32 MaxCharges = 2;
+	float DashCooldown = 4.f; // Temps de recharge d’une charge
 
 	UPROPERTY(EditAnywhere, Category="Dash")
-	float DashCooldown = 4.f;
-
-	UPROPERTY(EditAnywhere, Category="Dash")
-	float MinTimeBetweenDashes = 1.f;
+	float MinTimeBetweenDashes = 1.f; // Pour éviter de spammer les dash
 
 	UPROPERTY()
-	ACharacter* OwnerCharacter;
+	ACharacter* OwnerCharacter; // Je garde une référence du joueur qui possède ce component
 
-	TArray<FDashCharge> Charges;
-	float LastDashTime = -999.f;
+	TArray<FDashCharge> Charges; // Tableau contenant les charges
 
-	bool bDashOverchargeActive = false;
-	FTimerHandle OverchargeTimerHandle;
+	float LastDashTime = -999.f; // Je mets une valeur négative pour forcer le premier dash à fonctionner
+
+	bool bDashOverchargeActive = false; // Sert à savoir si la surcharge est activée ou pas
 };

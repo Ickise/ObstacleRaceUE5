@@ -2,79 +2,75 @@
 #include "TimerManager.h"
 #include "Components/BoxComponent.h"
 
-// Constructeur : Initialise les composants et configure les paramètres par défaut
+// Je désactive le Tick ici, puisque ce type d’acteur n’a pas besoin de se mettre à jour à chaque frame
 AInteractableBase::AInteractableBase()
 {
-	PrimaryActorTick.bCanEverTick = false;  // Pas besoin de Tick ici, optimisation
+	PrimaryActorTick.bCanEverTick = false;
 
-	// Création et assignation de la BoxComponent qui sert à détecter les overlaps
+	// J’instancie le BoxComponent qui va me servir de collision pour détecter les interactions
 	CollisionBox = CreateDefaultSubobject<UBoxComponent>(TEXT("CollisionBox"));
 	RootComponent = CollisionBox;
 
-	// Définit le CollisionProfile pour détecter les overlaps dynamiques (comme le joueur)
+	// Je définis mes collisions comme étant overlaps dynamiques
 	CollisionBox->SetCollisionProfileName(TEXT("OverlapAllDynamic"));
 
-	// Lie l'événement OnComponentBeginOverlap à la fonction OnOverlapBegin
+	// Je lie mon événement OnComponentBeginOverlap à la fonction dédiée
 	CollisionBox->OnComponentBeginOverlap.AddDynamic(this, &AInteractableBase::OnOverlapBegin);
 
-	// Initialise les variables de gestion de cooldown
+	// Je définis les valeurs par défaut du cooldown
 	bIsOnCooldown = false;
-	CooldownDuration = 5.f; // Durée par défaut en secondes
+	CooldownDuration = 5.f;
 }
 
-// Implémentation de la fonction Interact issue de l'interface IInteractableInterface
-// Ne lance l'interaction que si l'objet n'est pas en cooldown (évite le spam)
+// C’est ici que je définis ce qu’il se passe quand on interagit avec cet objet
+// Je vérifie d’abord que l’objet n’est pas en cooldown avant d’appeler le comportement spécifique
 void AInteractableBase::Interact_Implementation(AActor* InteractingActor)
 {
 	if (!bIsOnCooldown)
 	{
-		// Appelle la fonction OnInteract (virtuelle, à surcharger) pour définir le comportement spécifique
+		// J’appelle OnInteract, que je peux override en Blueprint ou en C++
 		OnInteract(InteractingActor);
 
-		// Démarre le cooldown empêchant les interactions répétées immédiates
+		// Ensuite je lance le cooldown pour empêcher une interaction immédiate
 		StartCooldown_Implementation();
 	}
 }
 
-// Fonction virtuelle par défaut à surcharger dans les classes dérivées / Blueprints
-// Correspond au comportement spécifique lors de l'interaction
+// Je laisse cette fonction vide ici, elle sera redéfinie dans les classes enfants ou en Blueprint
 void AInteractableBase::OnInteract_Implementation(AActor* InteractingActor)
 {
-	// Par défaut : rien, à redéfinir selon les besoins
 }
 
-// Démarre le cooldown en bloquant l'interaction pendant CooldownDuration secondes
+// Cette fonction lance le cooldown, c’est-à-dire qu’elle bloque temporairement les interactions
 void AInteractableBase::StartCooldown_Implementation()
 {
 	bIsOnCooldown = true;
 
-	// Schedule la fonction EndCooldown après la durée du cooldown
-	GetWorldTimerManager().SetTimer(CooldownTimerHandle, this, &AInteractableBase::EndCooldown, CooldownDuration,
-	                                false);
+	// J’utilise un timer pour relancer l’interaction après un certain délai
+	GetWorldTimerManager().SetTimer(CooldownTimerHandle, this, &AInteractableBase::EndCooldown, CooldownDuration, false);
 }
 
-// Fonction appelée à la fin du cooldown, qui réactive l'objet
+// À la fin du cooldown, je débloque à nouveau l’interaction
 void AInteractableBase::EndCooldown()
 {
 	bIsOnCooldown = false;
 }
 
-// Callback déclenché lorsqu'un acteur commence à chevaucher la CollisionBox
-// Permet d’appeler la fonction Interact via l’interface sur cet acteur
+// Cette fonction est appelée automatiquement quand un acteur entre dans la zone de collision
+// Je m’en sers pour lancer une interaction directement
 void AInteractableBase::OnOverlapBegin(UPrimitiveComponent* OverlappedComp, AActor* OtherActor,
                                        UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep,
                                        const FHitResult& SweepResult)
 {
-	// Vérifie que l’autre acteur est valide et n’est pas soi-même
+	// Je vérifie que l’acteur détecté est bien valide et que ce n’est pas moi-même
 	if (OtherActor && OtherActor != this)
 	{
-		// Utilise Execute_Interact pour appeler Interact via l’interface sur cet objet,
-		// en passant OtherActor comme acteur qui interagit (généralement le joueur)
+		// J'appelle Interact via l'interface, en considérant que l’acteur qui déclenche l’overlap est celui avec qui je veux interagir
 		Execute_Interact(this, OtherActor);
 	}
 }
 
-// Retourne true si l’objet est actuellement en cooldown (interaction bloquée)
+// Cette fonction me permet de savoir si le cooldown est actif
 bool AInteractableBase::IsOnCooldown_Implementation() const
 {
 	return bIsOnCooldown;

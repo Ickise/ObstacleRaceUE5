@@ -5,72 +5,60 @@
 #include "InteractableInterface.h"
 #include "InteractableBase.generated.h"
 
-/**
- * Classe de base pour tout objet interactable dans le jeu.
- * Implémente l'interface IInteractableInterface pour garantir un comportement standard d’interaction.
- * Utilise un UBoxComponent pour détecter la présence d’un acteur (ex: joueur).
- * Gère un système de cooldown pour éviter les interactions répétées trop fréquentes.
- */
+// Cette classe me sert de base pour tous les objets qui ont une interaction dans le jeu.
+// J'implémente l'interface IInteractableInterface pour garantir que tous mes objets aient les fonctions d’interaction.
+// J'utilise un BoxComponent pour détecter les collisions avec le joueur.
+// J'utilise également un cooldown pour éviter les interactions trop fréquentes.
 UCLASS()
 class RENDU_CPP_BP_API AInteractableBase : public AActor, public IInteractableInterface
 {
 	GENERATED_BODY()
 
 public:
-	// Constructeur : initialise composants et variables par défaut
+	// Constructeur : j’y initialise mes components et les valeurs par défaut
 	AInteractableBase();
 
 protected:
-	/** Booléen indiquant si l’objet est actuellement en cooldown, bloquant l’interaction */
+	// J’utilise ce bool pour savoir si l’objet est en cooldown, et par conséquent bloquer l’interaction temporairement
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Interactable")
 	bool bIsOnCooldown;
 
-	/** Durée du cooldown en secondes */
+	// Je définis ici la durée du cooldown en secondes
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Interactable")
 	float CooldownDuration;
 
-	/** Composant box collision servant à détecter les overlaps (ex: joueur proche) */
+	// Je me sers d’un BoxComponent pour détecter les overlaps, par exemple quand le joueur s’approche
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Interactable", meta = (AllowPrivateAccess = "true"))
 	class UBoxComponent* CollisionBox;
 
-	/**
-	 * Callback appelé automatiquement lors du début de chevauchement avec CollisionBox.
-	 * Permet de déclencher l’interaction avec l’acteur détecté.
-	 */
+	// Cette fonction est appelée automatiquement quand un autre acteur entre en collision avec ma box
+	// C’est ici que je déclenche l’interaction
 	UFUNCTION()
 	void OnOverlapBegin(UPrimitiveComponent* OverlappedComp, AActor* OtherActor,
 	                    UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep,
 	                    const FHitResult& SweepResult);
 
-	/** Timer interne gérant la durée du cooldown entre interactions */
+	// Je stocke ici un handle pour gérer le timer du cooldown
 	FTimerHandle CooldownTimerHandle;
 
-	/** Fonction appelée à la fin du cooldown pour réautoriser l’interaction */
+	// Cette fonction est appelée automatiquement à la fin du cooldown pour réactiver l’interaction
 	void EndCooldown();
 
 public:
-	/**
-	 * Implémentation de la fonction Interact() de l’interface IInteractableInterface.
-	 * Permet de lancer l’interaction si l’objet n’est pas en cooldown,
-	 * puis démarre le cooldown.
-	 * @param InteractingActor L’acteur qui interagit (ex: joueur).
-	 */
+	// Fonction principale appelée lors d'une interaction
+	// Elle vérifie d'abord si le cooldown est terminé avant de continuer
 	virtual void Interact_Implementation(AActor* InteractingActor) override;
 
-	/** Retourne true si l’objet est en cooldown et bloque l’interaction */
+	// Permet de vérifier si l’objet est actuellement en cooldown
 	virtual bool IsOnCooldown_Implementation() const override;
 
-	/** Démarre le cooldown empêchant les interactions répétées immédiates */
+	// Lance le cooldown : l’objet devient temporairement non-interactif
 	virtual void StartCooldown_Implementation() override;
 
-	/**
-	 * Fonction BlueprintNativeEvent appelée lors de l’interaction effective.
-	 * À override en Blueprint ou dans une classe dérivée pour définir un comportement spécifique.
-	 * @param InteractingActor L’acteur déclenchant l’interaction.
-	 */
+	// Cette fonction peut être overridée en Blueprint ou C++ pour définir un comportement personnalisé
 	UFUNCTION(BlueprintNativeEvent, Category = "Interactable")
 	void OnInteract(AActor* InteractingActor);
 
-	// Implémentation par défaut vide, à override si besoin
+	// Version C++ par défaut (vide), à override si besoin
 	virtual void OnInteract_Implementation(AActor* InteractingActor);
 };
