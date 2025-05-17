@@ -2,38 +2,37 @@
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
 
-// Constructeur : active le ticking pour pouvoir mettre à jour le sprint chaque frame
+// Constructeur : active le tick pour que le sprint puisse être mis à jour en continu
 USprintComponent::USprintComponent()
 {
 	PrimaryComponentTick.bCanEverTick = true;
 }
 
-// Called when the game starts - initialisation
+// À l'initialisation, on récupère la vitesse de marche de base du personnage
 void USprintComponent::BeginPlay()
 {
 	Super::BeginPlay();
 
-	// On récupère la vitesse de marche initiale du personnage propriétaire pour pouvoir la restaurer plus tard
 	if (ACharacter* OwnerCharacter = Cast<ACharacter>(GetOwner()))
 	{
 		InitialSpeed = OwnerCharacter->GetCharacterMovement()->MaxWalkSpeed;
 	}
 }
 
-// Démarre le sprint : reset le timer d’accélération et active le sprint
+// Active le sprint et réinitialise le temps d'accélération
 void USprintComponent::StartSprint()
 {
 	bIsSprinting = true;
 	CurrentSprintTime = 0.0f;
 
-	// Met à jour la vitesse initiale si elle a changé (par exemple après un boost)
+	// On sécurise de nouveau la vitesse initiale au cas où elle aurait été modifiée entre temps
 	if (ACharacter* OwnerCharacter = Cast<ACharacter>(GetOwner()))
 	{
 		InitialSpeed = OwnerCharacter->GetCharacterMovement()->MaxWalkSpeed;
 	}
 }
 
-// Arrête le sprint et remet la vitesse max à sa valeur initiale (avant sprint)
+// Désactive le sprint et restaure la vitesse initiale du personnage
 void USprintComponent::StopSprint()
 {
 	bIsSprinting = false;
@@ -44,7 +43,7 @@ void USprintComponent::StopSprint()
 	}
 }
 
-// Tick appelé à chaque frame uniquement si le sprint est actif, pour gérer la progression de la vitesse
+// Appelé à chaque frame : si le sprint est actif, on met à jour la vitesse
 void USprintComponent::TickComponent(float DeltaTime, ELevelTick TickType,
                                      FActorComponentTickFunction* ThisTickFunction)
 {
@@ -56,64 +55,54 @@ void USprintComponent::TickComponent(float DeltaTime, ELevelTick TickType,
 	}
 }
 
-// Met à jour la vitesse max en fonction du temps écoulé pendant le sprint
+// Met à jour progressivement la vitesse du personnage en interpolant la vitesse de base vers la vitesse maximale
 void USprintComponent::UpdateSprint(float DeltaTime)
 {
 	if (ACharacter* OwnerCharacter = Cast<ACharacter>(GetOwner()))
 	{
-		// Calcule un ratio d’avancement entre 0 (début) et 1 (fin) de l’accélération
+		// Calcul du ratio d’avancement de l’accélération
 		float Ratio = FMath::Clamp(CurrentSprintTime / AccelerationDuration, 0.f, 1.f);
 
-		// Interpolation linéaire entre la vitesse initiale et la vitesse max boostée
+		// Interpolation linéaire entre la vitesse initiale et la vitesse maximale
 		float TargetSpeed = FMath::Lerp(InitialSpeed, MaxSprintSpeed, Ratio);
 
-		// Applique la vitesse calculée sur le CharacterMovement
 		OwnerCharacter->GetCharacterMovement()->MaxWalkSpeed = TargetSpeed;
 
-		// Incrémente le temps de sprint pour la prochaine frame
+		// Incrémentation du temps d’accélération
 		CurrentSprintTime += DeltaTime;
 
-		// (Optionnel) Ici tu peux ajouter du code pour gérer des effets une fois la vitesse max atteinte
-		if (Ratio >= 1.0f)
-		{
-			// Vitesse max atteinte, rien à faire pour l’instant
-		}
+		// Si le Ratio atteint 1, on est à pleine vitesse. Par ailleurs, on pourrait ajouter un Event ici si besoin.
 	}
 }
 
-// Ajoute un boost temporaire à la vitesse max du sprint, cumulable avec les autres boosts
+// Ajoute un boost temporaire à la vitesse maximale de sprint
 void USprintComponent::AddSprintBoost(float BoostAmount, float Duration)
 {
 	if (!GetOwner()) return;
 
-	// Ajoute immédiatement le boost à la vitesse max globale
+	// On applique immédiatement le boost
 	MaxSprintSpeed += BoostAmount;
 
-	// Crée une structure FSprintBoost pour stocker le montant et le timer du boost
+	// On prépare la struct pour pouvoir l'annuler plus tard
 	FSprintBoost NewBoost;
 	NewBoost.Amount = BoostAmount;
 
-	// TimerHandle local qui sera utilisé pour gérer la durée du boost
 	FTimerHandle TimerHandle;
 	NewBoost.TimerHandle = TimerHandle;
 
-	// Ajoute ce boost à la liste des boosts actifs
 	ActiveBoosts.Add(NewBoost);
 
-	// Programme un timer qui s'exécutera au bout de la durée, pour retirer le boost
+	// On planifie la suppression du boost après sa durée
 	GetWorld()->GetTimerManager().SetTimer(
 		TimerHandle,
 		FTimerDelegate::CreateLambda([this, TimerHandle]()
 		{
-			// Recherche dans la liste le boost associé à ce timer
 			for (int32 i = 0; i < ActiveBoosts.Num(); ++i)
 			{
 				if (ActiveBoosts[i].TimerHandle == TimerHandle)
 				{
-					// Retire la valeur du boost à la vitesse max
+					// Retire le boost correspondant
 					MaxSprintSpeed -= ActiveBoosts[i].Amount;
-
-					// Supprime le boost de la liste
 					ActiveBoosts.RemoveAt(i);
 					break;
 				}

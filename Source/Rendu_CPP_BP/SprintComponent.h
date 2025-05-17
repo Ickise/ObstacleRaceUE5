@@ -4,22 +4,14 @@
 #include "Components/ActorComponent.h"
 #include "SprintComponent.generated.h"
 
-/**
- * Structure représentant un boost temporaire de sprint.
- * - Amount : valeur ajoutée à la vitesse max de sprint.
- * - TimerHandle : gère la durée du boost.
- */
+// Struct représentant un boost temporaire de sprint, avec sa valeur et un handle de timer associé
 struct FSprintBoost
 {
 	float Amount;
 	FTimerHandle TimerHandle;
 };
 
-/**
- * Composant gérant la mécanique de sprint :
- * - Accélération progressive vers la vitesse max.
- * - Possibilité d’ajouter plusieurs boosts cumulables et temporaires.
- */
+// Component permettant de gérer une mécanique de sprint progressif, avec possibilité d’ajouter des boosts temporaires
 UCLASS(ClassGroup=(Custom), meta=(BlueprintSpawnableComponent))
 class RENDU_CPP_BP_API USprintComponent : public UActorComponent
 {
@@ -29,55 +21,47 @@ public:
 	// Constructeur par défaut
 	USprintComponent();
 
-	// Initialisation au début du jeu
+	// Initialisation à la création
 	virtual void BeginPlay() override;
 
-	// Tick appelé à chaque frame pour gérer la vitesse durant le sprint
+	// Tick exécuté chaque frame, utilisé ici pour gérer l'accélération pendant le sprint
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType,
 	                           FActorComponentTickFunction* ThisTickFunction) override;
 
-	// Lance le sprint (démarre l’accélération)
+	// Démarre le sprint
 	UFUNCTION(BlueprintCallable, Category = "Sprint")
 	void StartSprint();
 
-	// Stoppe le sprint (remet à la vitesse initiale)
+	// Arrête le sprint et restaure la vitesse de marche initiale
 	UFUNCTION(BlueprintCallable, Category = "Sprint")
 	void StopSprint();
-
-	/**
-	 * Ajoute un boost temporaire à la vitesse max de sprint.
-	 * Les boosts sont cumulables.
-	 * @param BoostAmount Montant du boost.
-	 * @param Duration Durée du boost en secondes.
-	 */
+	
+	// Ajoute un boost temporaire à la vitesse maximale de sprint
 	UFUNCTION(BlueprintCallable, Category = "Sprint")
 	void AddSprintBoost(float BoostAmount, float Duration);
 
 protected:
-	/** Vitesse max de sprint sans boost */
+	// Vitesse maximale atteignable pendant le sprint (hors boosts)
 	UPROPERTY(EditAnywhere, Category = "Sprint")
 	float MaxSprintSpeed = 1200.f;
 
-	/** Durée pour atteindre la vitesse max (accélération) */
+	// Durée nécessaire pour atteindre la vitesse maximale (accélération progressive)
 	UPROPERTY(EditAnywhere, Category = "Sprint")
 	float AccelerationDuration = 2.0f;
 
-	/** Liste des boosts actifs qui s’additionnent à la vitesse max */
+	// Liste des boosts actuellement actifs
 	TArray<FSprintBoost> ActiveBoosts;
 
 public:
-	/** Temps écoulé depuis début du sprint, pour calcul d’accélération */
+	// Temps écoulé depuis le début du sprint (utilisé pour le Lerp)
 	float CurrentSprintTime = 0.0f;
 
-	/** Indique si le sprint est actif */
+	// Indique si le sprint est actuellement actif
 	bool bIsSprinting = false;
 
-	/** Vitesse initiale avant sprint (vitesse de marche normale) */
+	// Vitesse de marche de base, utilisée pour revenir à l’état initial
 	float InitialSpeed = 600.f;
 
-	/**
-	 * Met à jour la vitesse max de sprint selon l’accélération et boosts.
-	 * @param DeltaTime Temps écoulé depuis le dernier tick
-	 */
+	// Fonction interne de mise à jour de la vitesse en fonction du temps
 	void UpdateSprint(float DeltaTime);
 };

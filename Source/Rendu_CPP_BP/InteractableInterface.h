@@ -4,51 +4,31 @@
 #include "UObject/Interface.h"
 #include "InteractableInterface.generated.h"
 
- /*
- * Interface définissant un contrat pour les objets interactifs du jeu.
- * 
- * Les classes qui implémentent cette interface (ex : obstacles, bonus, collectibles)
- * peuvent réagir lorsqu’un joueur entre en contact avec eux ou déclenche une interaction.
- *
- * L’usage d’une interface permet de rendre le système **modulaire** et **générique** :
- * le joueur ou d'autres systèmes peuvent appeler Interact() sans connaître le type exact de l'objet.
- */
-
-// Permet d’utiliser l’interface dans les Blueprints (pour appeler les fonctions via des nœuds)
+// Je définis ici une interface Unreal. Je précise qu’elle est exposable aux Blueprints avec Blueprintable.
 UINTERFACE(Blueprintable)
 class RENDU_CPP_BP_API UInteractableInterface : public UInterface
 {
 	GENERATED_BODY()
 };
 
- /*
- * Interface à implémenter dans n'importe quelle classe C++ ou Blueprint souhaitant réagir à une interaction.
- * Exemple : un collectible, un piège, une zone de boost...
- */
+// Ici je définis les fonctions que toutes les classes utilisant cette interface devront implémenter.
+// Je les rends aussi accessibles et redéfinissables en Blueprint pour permettre une personnalisation visuelle.
 class RENDU_CPP_BP_API IInteractableInterface
 {
 	GENERATED_BODY()
 
 public:
-
-	 /*
-	 * Fonction principale d’interaction. Appelée lorsqu’un autre acteur (souvent le joueur) interagit avec cet objet.
-	 * @param InteractingActor L’acteur qui interagit (souvent le joueur)
-	 */
+	// Cette fonction est appelée lorsqu’un acteur tente d’interagir avec un objet qui implémente cette interface.
+	// Je passe l’acteur qui interagit en paramètre (généralement le joueur).
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category = "Interactable")
 	void Interact(AActor* InteractingActor);
 
-	 /*
-	 * Vérifie si l’objet est actuellement en cooldown (pour éviter des interactions multiples en boucle).
-	 * Peut être utilisé pour bloquer l’interaction ou griser l’objet dans l’UI.
-	 */
+	// Cette fonction me permet de savoir si l’objet est actuellement en cooldown,
+	// c’est-à-dire s’il bloque l’interaction pendant un délai défini.
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category = "Interactable")
 	bool IsOnCooldown() const;
 
-	 /*
-	 * Lance manuellement un cooldown sur cet objet.
-	 * Souvent appelé automatiquement après une interaction réussie.
-	 */
+	// Je l’utilise pour déclencher manuellement le cooldown après une interaction.
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category = "Interactable")
 	void StartCooldown();
 };
